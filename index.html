@@ -1,0 +1,57 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow"><meta name=color-scheme content="light only"><meta name=referrer content=no-referrer>
+<title>시사판</title>
+<style id=board></style>
+<style>
+body{margin:0;background:#f4f4f6;color:#222;font:15px/1.5 -apple-system,"Malgun Gothic",sans-serif}
+#top{position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd;z-index:3}
+#bar{display:flex;gap:10px;align-items:center;padding:10px 14px}#bar b{font-size:17px}#bar span{color:#666;font-size:13px;flex:1}
+#bar button,#login button{flex:none;padding:9px 14px;border:0;border-radius:8px;background:#1f7a3f;color:#fff;font:inherit;font-weight:600}
+#nav{display:flex;gap:6px;overflow-x:auto;padding:0 14px 9px}#nav a{flex:none;padding:5px 11px;border-radius:14px;background:#ececf1;color:#333;text-decoration:none;font-size:13px}
+#say{padding:0 14px;color:#a15c00;font-size:14px}#say:not(:empty){padding:9px 14px;background:#fff8e1}
+#login{max-width:360px;margin:16vh auto 0;padding:20px}#login input{width:100%;box-sizing:border-box;font:inherit;padding:11px;margin:10px 0;border:1px solid #bbb;border-radius:8px}
+#main{padding:6px 10px 80px}#main h3{scroll-margin-top:110px}#main>header,#main #z{display:none}
+.row{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.c img{cursor:pointer}
+.sent{font-size:13px;font-weight:600;color:#0d5c9e;background:#e3f2fd;border-radius:6px;padding:6px 8px}.sent button{margin-top:5px;padding:6px 0;width:100%;background:#fff;border:1px solid #9cc4e4}
+.look .btns,.look textarea{display:none}
+#v{position:fixed;inset:0;background:#111;z-index:9;display:none;flex-direction:column}#v.on{display:flex}
+#vm{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:#ccc}#vm video,#vm img{max-width:100%;max-height:100%}
+#vb{background:#fff;padding:8px 12px 12px;max-height:44vh;overflow:auto}#vb .c{box-shadow:none;border-radius:0}#vb .c img,#vb .c .snd{display:none}#vb .b{padding:4px 0}
+#vn{display:flex;gap:6px;background:#fff;padding:8px 12px 0}#vn button{padding:10px 0;background:#ececf1;color:#222}
+</style>
+<body>
+<div id=login hidden><h2>시사판</h2><div>지금 시사판의 「웹사이트로 열기」를 한 번 누르면 비밀번호 없이 열려요. 비밀번호로 들어오면 보기만 됩니다.</div><form><input id=pw type=password autocomplete=current-password placeholder="비밀번호"><button>열기</button></form><p id=err></p></div>
+<div id=app hidden><div id=top><div id=bar><b id=ttl>시사판</b><span id=at></span><button id=re>새로고침</button></div><div id=nav></div><div id=say></div></div><div id=main></div></div>
+<div id=v><div id=vm></div><div id=vn><button data-g=-1>이전</button><button data-g=0>닫기</button><button data-g=1>다음</button></div><div id=vb></div></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxdlPOOQSNK_rjciSSayW15H_xKLwnrWZC6KHXWzHHAj4A_jjvnokgelIDulB1zh0Rs/exec',$=i=>document.getElementById(i),S=localStorage;
+let ver='',can=false,waits=[],last=[],list=[],now=-1,busy=false;
+const h=new URLSearchParams(location.hash.slice(1)).get('k'); if(h){S.setItem('k',h);history.replaceState(null,'',location.pathname)}
+async function ask(q){const r=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,k:S.getItem('k')||''})});return r.json()}
+const box=()=>caches.open('sisa1');
+async function media(n){const B=await box(),u='/m/'+n,hit=await B.match(u);if(hit)return URL.createObjectURL(await hit.blob());
+ const o=await ask({action:'get',name:n});if(!o.ok)throw o.error;const b=new Blob([Uint8Array.from(atob(o.data),c=>c.charCodeAt(0))],{type:n.endsWith('mp4')?'video/mp4':'image/jpeg'});await B.put(u,new Response(b)).catch(()=>{});return URL.createObjectURL(b)}
+const keyOf=c=>{const b=c.querySelector('[onclick^="act("]');if(!b)return'';try{return JSON.parse(b.getAttribute('onclick').match(/^act\(("(?:[^"\\]|\\.)*")/)[1])}catch(e){return''}};
+const nameOf=c=>(c.querySelector('.n')||{}).textContent||'';
+function draw(text){const J=JSON.parse(text);$('board').textContent=J.css;$('main').innerHTML=J.html;$('at').textContent=J.at;$('ttl').textContent=J.title;document.title=J.title;
+ $('nav').innerHTML='';document.querySelectorAll('#main h3').forEach((x,i)=>{if(x.closest('details'))return;x.id='h'+i;const a=document.createElement('a');a.href='#h'+i;a.textContent=x.textContent;a.onclick=e=>{e.preventDefault();x.scrollIntoView()};$('nav').append(a)});
+ list=[...document.querySelectorAll('#main .c')].filter(c=>c.querySelector('[data-s]'));list.forEach(c=>c.dataset.key=keyOf(c));document.querySelectorAll('#main .c').forEach(c=>{c.dataset.key=c.dataset.key||keyOf(c)});marks()}
+function marks(){document.body.classList.toggle('look',!can);document.querySelectorAll('.sent').forEach(x=>x.remove());document.querySelectorAll('.c').forEach(c=>{const W=waits.filter(a=>a.key===c.dataset.key&&a.key),t=c.querySelector('.btns'),ta=c.querySelector('textarea');if(t)t.style.display=W.length?'none':'';if(ta)ta.style.display=W.length?'none':'';
+  W.forEach(a=>{const d=document.createElement('div');d.className='sent';d.textContent='📨 「'+a.act+'」 보냄('+a.at.slice(11)+') — 집 PC가 30분 안에 가져가요'+(a.msg?' : '+a.msg:'');const b=document.createElement('button');b.textContent='보낸 것 취소';b.onclick=()=>undo(a.id);d.append(b);(c.querySelector('.b')||c).append(d)})});
+ $('say').textContent=!can?'보기만 돼요. 버튼을 쓰려면 원래 시사판의 「웹사이트로 열기」로 들어오세요.':waits.length?'보낸 것 '+waits.length+'개가 집 PC를 기다려요.':last[0]?'최근 처리: '+(last[0].label||'')+' '+last[0].msg:''}
+async function load(){if(busy)return;busy=true;$('re').textContent='읽는 중';try{const B=await box(),old=await B.match('/page');let text=old?await old.text():'';if(text&&!ver){ver=S.getItem('ver')||'';if(ver){$('login').hidden=true;$('app').hidden=false;try{draw(text)}catch(e){ver=''}}}
+  const o=await ask({action:'page',ver});if(!o.ok){if(o.error==='auth'||o.error==='locked'){if(o.error==='auth')S.removeItem('k');$('app').hidden=true;$('login').hidden=false;$('err').textContent=o.error==='locked'?'여러 번 틀려서 한 시간 잠겼어요.':S.getItem('tried')?'비밀번호가 틀렸어요.':''}else throw o.error;return}
+  can=o.can;waits=o.waits;last=o.last;$('login').hidden=true;$('app').hidden=false;if(!o.same&&o.text){await B.put('/page',new Response(o.text));ver=o.ver;S.setItem('ver',ver);draw(o.text);clean(o.text)}else marks()}catch(e){$('say').textContent='못 읽었어요: '+e+'. 잠시 뒤 새로고침을 눌러 주세요.'}finally{busy=false;$('re').textContent='새로고침'}}
+async function clean(text){const B=await box();for(const r of await B.keys()){const n=new URL(r.url).pathname.split('/m/')[1];if(n&&!text.includes(n))B.delete(r)}}
+async function act(key,a,el){const c=el.closest('.c'),ta=c.querySelector('textarea'),t=ta?ta.value.trim():'';if((a==='수정'||a==='답')&&!t){ta.focus();return}el.disabled=true;const s=c.querySelector('[data-s]');
+ try{const o=await ask({action:'act',key,act:a,msg:t,label:nameOf(c),seen:s?s.dataset.s:''});if(!o.ok)throw o.error;waits=o.waits;if(!key.match(/^(sisa|ready|q|make)/)||!c.dataset.key)$('say').textContent='보냈어요.';marks();if(ta)ta.value=''}catch(e){alert('못 보냈어요: '+e)}el.disabled=false}
+async function acc(n){const o=await ask({action:'act',key:n,act:'계정'}).catch(e=>({}));if(o.ok){waits=o.waits;marks()}else alert('못 보냈어요')}
+async function undo(id){const o=await ask({action:'undo',id}).catch(()=>({}));if(o.ok){waits=o.waits;marks()}}
+function zoom(n){if(!n)return;const i=list.findIndex(c=>c.querySelector('[data-s]').dataset.s===n);open_(i,n)}
+async function open_(i,n){now=i;const c=list[i];n=n||c.querySelector('[data-s]').dataset.s;$('v').classList.add('on');$('vm').textContent='불러오는 중…';$('vb').innerHTML='';if(c){const k=c.cloneNode(true);k.querySelectorAll('.sent').forEach(x=>x.remove());$('vb').append(k);marks()}$('vn').querySelectorAll('button').forEach(b=>b.style.display=c||b.dataset.g==='0'?'':'none');
+ try{const u=await media(n);if(now!==i)return;const m=document.createElement(n.endsWith('mp4')?'video':'img');if(m.tagName==='VIDEO'){m.controls=m.loop=m.autoplay=true;m.playsInline=true}m.src=u;$('vm').replaceChildren(m);m.play&&m.play().catch(()=>{})}catch(e){$('vm').textContent='영상을 못 받았어요: '+e;return}
+ for(const j of [i+1,i+2])if(now===i&&i>=0&&list[j])await media(list[j].querySelector('[data-s]').dataset.s).then(URL.revokeObjectURL).catch(()=>{})}
+function shut(){now=-1;$('v').classList.remove('on');$('vm').innerHTML='';$('vb').innerHTML=''}
+$('vn').onclick=e=>{const g=e.target.dataset.g;if(g==='0')return shut();const j=now+Number(g);if(list[j])open_(j)};
+$('login').querySelector('form').onsubmit=e=>{e.preventDefault();S.setItem('k',$('pw').value.trim());S.setItem('tried',1);load()};$('re').onclick=load;addEventListener('popstate',shut);
+if(S.getItem('k'))load();else $('login').hidden=false;
+</script>
